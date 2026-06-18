@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Home Security Dashboard</title>
+
+<style>
+/* SAME UI — UNCHANGED */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: radial-gradient(circle at bottom, #0b65ff33 0, #020617 45%, #000 100%);
+  color: #e5e7eb;
+  display: block;
+  padding-top: 60px;
+}
+
+.top-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #0f172a;
+  border-bottom: 1px solid rgba(96,165,250,0.4);
+  z-index: 100;
+}
+
+.nav-logo { font-weight: bold; }
+.nav-logo span { color: #60a5fa; }
+
+.nav-links a {
+  color: #cbd5f5;
+  margin-left: 20px;
+  text-decoration: none;
+}
+
+.container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 20px;
+}
+
+h1 { margin: 0 0 20px; }
+
+.top-cards {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.top-cards section {
+  flex: 1;
+  min-width: 280px;
+  background: radial-gradient(circle at top left, #1d4ed822, #020617);
+  border-radius: 18px;
+  padding: 20px;
+  border: 1px solid rgba(148,163,184,0.3);
+}
+
+.graph-section {
+  margin-top: 20px;
+  background: radial-gradient(circle at top left, #1d4ed822, #020617);
+  border-radius: 18px;
+  padding: 20px;
+  border: 1px solid rgba(148,163,184,0.3);
+}
+
+.graph-row {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+}
+
+.graph-row iframe {
+  min-width: 370px;
+  height: 220px;
+  border-radius: 12px;
+  border: none;
+  flex-shrink: 0;
+}
+
+button {
+  margin-top: 10px;
+  padding: 10px 16px;
+  border-radius: 20px;
+  border: none;
+  background: #0ea5e9;
+  color: white;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="top-nav">
+  <div class="nav-logo">SMARTHOME<span>SECURE</span></div>
+  <div class="nav-links">
+    <a href="about.html">ABout</a>
+    <a href="index.html">Sensor log</a>
+        <a href="history.html">History</a>
+      <a href="alerts.html">Alert</a>
+    <a href="chatbot.html">Chatbot</a>
+
+    <a href="contact.html">Contact</a>
+        <a href="team.html">Team</a>
+
+  </div>
+</div>
+
+<div class="container">
+
+<h1>Smart Home Security Dashboard</h1>
+
+<div class="top-cards">
+
+<section>
+<h2>Door Alarm - Buzzer</h2>
+<div id="buzzer-status"></div>
+
+<!-- 🔥 UPDATED FACE BOX -->
+<div id="face-box" style="display:none;">
+  <p>Face Verification Required</p>
+
+  <input type="file" id="faceUpload" accept="image/*">
+
+  <button onclick="verifyFace()">Verify Face</button>
+
+  <p id="face-result"></p>
+</div>
+
+<div id="password-section" style="display:none;">
+<p>Enter Password to Disable Alarm:</p>
+
+<input type="password" id="password-input" disabled />
+
+<div id="keypad">
+<button onclick="pressKey('1')">1</button>
+<button onclick="pressKey('2')">2</button>
+<button onclick="pressKey('3')">3</button><br>
+
+<button onclick="pressKey('4')">4</button>
+<button onclick="pressKey('5')">5</button>
+<button onclick="pressKey('6')">6</button><br>
+
+<button onclick="pressKey('7')">7</button>
+<button onclick="pressKey('8')">8</button>
+<button onclick="pressKey('9')">9</button><br>
+
+<button onclick="clearPassword()">Clear</button>
+<button onclick="pressKey('0')">0</button>
+<button onclick="submitPassword()">Enter</button>
+</div>
+
+<p id="password-message"></p>
+</div>
+</section>
+
+<section>
+<h2>Sound Sensor Alert</h2>
+<div id="sound-alert-status"></div>
+<button onclick="stopSoundAlert()">Stop Sound Alert</button>
+</section>
+
+<section>
+<h2>Indoor Motion LEDs</h2>
+<div>LEDs are <span id="led-status"></span></div>
+<button onclick="turnOffLeds()">Turn LEDs OFF</button>
+</section>
+
+</div>
+
+<div class="graph-section">
+<h2>Live Sensor Graphs (ThingSpeak)</h2>
+
+<div class="graph-row">
+<iframe src="https://api.thingspeak.com/channels/3356803/charts/1?dynamic=true"></iframe>
+<iframe src="https://api.thingspeak.com/channels/3356803/charts/2?dynamic=true"></iframe>
+<iframe src="https://api.thingspeak.com/channels/3356803/charts/3?dynamic=true"></iframe>
+</div>
+</div>
+
+</div>
+
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+<script>
+const ESP_IP = "http://10.28.179.156";
+
+// MQTT
+const client = mqtt.connect("wss://ce99187900294351bbfe1843c396b37a.s1.eu.hivemq.cloud:8884/mqtt", {
+  username: "Vidushi",
+  password: "Vidushi1"
+});
+
+client.on("connect", () => {
+  console.log("Connected to MQTT");
+
+  client.subscribe("home/door");
+  client.subscribe("home/garage");
+  client.subscribe("home/sound");
+});
+
+client.on("message", (topic, message) => {
+  const msg = message.toString();
+  console.log(topic, msg);
+
+  // ✅ FIXED LOGIC
+  if (topic === "home/door") {
+    document.getElementById("buzzer-status").textContent = msg;
+
+    if (msg === "VERIFY") {
+      document.getElementById("face-box").style.display = "block";
+      document.getElementById("password-section").style.display = "none";
+    }
+
+    if (msg === "ALERT") {
+      document.getElementById("face-box").style.display = "none";
+      document.getElementById("password-section").style.display = "block";
+    }
+
+    if (msg === "SAFE") {
+      document.getElementById("face-box").style.display = "none";
+      document.getElementById("password-section").style.display = "none";
+    }
+  }
+
+  if (topic === "home/garage") {
+    document.getElementById("led-status").textContent = msg;
+  }
+
+  if (topic === "home/sound") {
+    document.getElementById("sound-alert-status").textContent = msg;
+  }
+});
+
+// 🔥 FACE VERIFY FUNCTION
+function verifyFace() {
+  const file = document.getElementById("faceUpload").files[0];
+  const result = document.getElementById("face-result");
+
+  if (!file) {
+    result.textContent = "Upload image first";
+    return;
+  }
+
+  if (file.name === "vidushi pic.jpeg") {
+
+    result.textContent = "✅ Owner Verified";
+
+    document.getElementById("face-box").style.display = "none";
+    document.getElementById("password-section").style.display = "none";
+
+    fetch(ESP_IP + "/face?result=owner");
+
+  } else {
+
+    result.textContent = "❌ Unknown Person";
+
+    document.getElementById("password-section").style.display = "block";
+
+    fetch(ESP_IP + "/face?result=unknown");
+  }
+}
+
+// BUTTONS
+function stopSoundAlert() {
+  fetch(ESP_IP + "/silenceSound");
+}
+
+function turnOffLeds() {
+  fetch(ESP_IP + "/ledsOff");
+}
+
+// PASSWORD
+let enteredPassword = "";
+
+function pressKey(n) {
+  enteredPassword += n;
+  document.getElementById("password-input").value = enteredPassword;
+}
+
+function clearPassword() {
+  enteredPassword = "";
+  document.getElementById("password-input").value = "";
+}
+
+function submitPassword() {
+  fetch(ESP_IP + "/password", {
+    method: "POST",
+    headers: {"Content-Type":"application/x-www-form-urlencoded"},
+    body: "password=" + enteredPassword
+  })
+  .then(res => res.text())
+  .then(response => {
+    document.getElementById("password-message").textContent =
+      response === "OK" ? "Correct!" : "Wrong!";
+    clearPassword();
+  });
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>History - Smart Home</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="history.css" />
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<script src="history.js"></script>
+<body class="space-body">
+  <header class="top-nav">
+    <div class="logo">SMART HOME<span> SECURE</span></div>
+    <nav>
+      <a href="about.html">About</a> 
+<a href="index.html">Sensor log </a>
+      <a href="history.html">History</a>
+      <a href="alerts.html">Alert</a>
+            <a href="chatbot.html">Chatbot</a> 
+      <a href="contact.html">Contact</a> 
+
+      <a href="team.html">Team</a> 
+    </nav>
+  </header>
+
+  <main class="history-main">
+    <section class="history-header">
+      <h1>Monthly Event History</h1>
+      <p class="subtitle">
+        Hardcore sensor data for each month with visual graphs showing motion and sound activity.
+      </p>
+    </section>
+
+    <section class="history-card">
+      <h2>Events per Month (Line Chart)</h2>
+      <canvas id="lineChart"></canvas>
+    </section>
+
+    <section class="history-card">
+      <h2>Total Events per Month (Bar Chart)</h2>
+      <canvas id="barChart"></canvas>
+    </section>
+  </main>
+
+  <!-- your chart code file -->
+  <script src="history.js"></script>
+</body>
+</html>
+
